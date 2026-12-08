@@ -4,454 +4,428 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VYRONX - 3D World</title>
+<title>VYRONX - 3D Adventure</title>
 
 <style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
+    margin: 0;
     overflow: hidden;
     font-family: Arial, sans-serif;
-    background: #87b8d5;
+    background: #9bc9e5;
 }
 
-canvas {
-    display: block;
-}
+canvas { display: block; }
 
-#ui {
+#hud {
     position: fixed;
-    top: 18px;
-    left: 18px;
+    top: 15px;
+    left: 15px;
     color: white;
-    background: rgba(10, 25, 30, 0.8);
-    padding: 16px 20px;
+    background: #10251dcc;
+    padding: 15px 20px;
     border-radius: 12px;
-    z-index: 10;
+    z-index: 5;
 }
 
-#ui h1 {
-    font-size: 25px;
-    letter-spacing: 3px;
+#hud h1 {
+    margin: 0;
+    letter-spacing: 4px;
 }
 
 #status {
-    margin-top: 9px;
     font-size: 13px;
-    line-height: 1.7;
+    margin-top: 8px;
+    line-height: 1.6;
 }
 
-#help {
+#controls {
     position: fixed;
     bottom: 15px;
     left: 15px;
-    background: rgba(10,25,30,0.8);
     color: white;
+    background: #10251dcc;
     padding: 12px;
-    border-radius: 9px;
+    border-radius: 10px;
     font-size: 13px;
+}
+
+#error {
+    color: #ffb8a8;
 }
 </style>
 
 <script type="importmap">
 {
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-  }
+ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+ }
 }
 </script>
 </head>
 
 <body>
 
-<div id="ui">
+<div id="hud">
     <h1>VYRONX</h1>
-    <div id="status">
-        Preparing 3D world...
-    </div>
+    <div id="status">Building your world...</div>
 </div>
 
-<div id="help">
-    Drag mouse = Rotate camera<br>
-    Mouse wheel = Zoom<br>
-    Right mouse button = Move camera
+<div id="controls">
+    W A S D = Move<br>
+    Mouse = Look around<br>
+    Mouse wheel = Zoom
 </div>
 
 <script type="module">
 
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-import { GLTFLoader } from
-"three/addons/loaders/GLTFLoader.js";
-
-import { OrbitControls } from
-"three/addons/controls/OrbitControls.js";
-
-// -----------------------------
 // SCENE
-// -----------------------------
 
 const scene = new THREE.Scene();
 
 scene.background = new THREE.Color(0x9bc9e5);
+scene.fog = new THREE.Fog(0x9bc9e5, 65, 190);
 
-scene.fog = new THREE.Fog(
-    0x9bc9e5,
-    45,
-    180
-);
-
-// -----------------------------
 // CAMERA
-// -----------------------------
 
 const camera = new THREE.PerspectiveCamera(
-    60,
-    window.innerWidth / window.innerHeight,
+    65,
+    innerWidth / innerHeight,
     0.1,
-    1000
+    600
 );
 
-camera.position.set(13, 10, 18);
+camera.position.set(0, 8, 15);
 
-// -----------------------------
 // RENDERER
-// -----------------------------
 
 const renderer = new THREE.WebGLRenderer({
     antialias: true
 });
 
-renderer.setSize(
-    window.innerWidth,
-    window.innerHeight
-);
-
-renderer.setPixelRatio(
-    Math.min(window.devicePixelRatio, 2)
-);
-
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
-
-renderer.shadowMap.type =
-    THREE.PCFSoftShadowMap;
-
-renderer.outputColorSpace =
-    THREE.SRGBColorSpace;
-
-renderer.toneMapping =
-    THREE.ACESFilmicToneMapping;
-
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1;
 
 document.body.appendChild(renderer.domElement);
 
-// -----------------------------
-// CAMERA CONTROLS
-// -----------------------------
-
-const controls = new OrbitControls(
-    camera,
-    renderer.domElement
-);
-
-controls.enableDamping = true;
-controls.dampingFactor = 0.05;
-
-controls.target.set(0, 3, 0);
-
-controls.maxPolarAngle = Math.PI / 2.05;
-controls.minDistance = 3;
-controls.maxDistance = 90;
-
-// -----------------------------
 // LIGHTING
-// -----------------------------
 
-const skyLight = new THREE.HemisphereLight(
-    0xd9edff,
-    0x52623c,
+scene.add(new THREE.HemisphereLight(
+    0xdceeff,
+    0x536044,
     2
-);
+));
 
-scene.add(skyLight);
+const sun = new THREE.DirectionalLight(0xffe6c5, 3);
 
-const sunlight = new THREE.DirectionalLight(
-    0xffedcf,
-    3
-);
+sun.position.set(-30, 45, 25);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
 
-sunlight.position.set(-20, 35, 15);
+sun.shadow.camera.left = -60;
+sun.shadow.camera.right = 60;
+sun.shadow.camera.top = 60;
+sun.shadow.camera.bottom = -60;
 
-sunlight.castShadow = true;
+scene.add(sun);
 
-sunlight.shadow.mapSize.width = 2048;
-sunlight.shadow.mapSize.height = 2048;
-
-sunlight.shadow.camera.left = -35;
-sunlight.shadow.camera.right = 35;
-sunlight.shadow.camera.top = 35;
-sunlight.shadow.camera.bottom = -35;
-
-scene.add(sunlight);
-
-// -----------------------------
 // GROUND
-// -----------------------------
-
-const groundGeometry =
-    new THREE.PlaneGeometry(250, 250);
-
-const groundMaterial =
-    new THREE.MeshStandardMaterial({
-        color: 0x527c3b,
-        roughness: 1
-    });
 
 const ground = new THREE.Mesh(
-    groundGeometry,
-    groundMaterial
-);
-
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.04;
-ground.receiveShadow = true;
-
-scene.add(ground);
-
-// -----------------------------
-// GRASS DETAILS
-// -----------------------------
-
-const grassGeometry =
-    new THREE.BufferGeometry();
-
-const grassPositions = [];
-
-for (let i = 0; i < 1200; i++) {
-    const x = (Math.random() - 0.5) * 100;
-    const z = (Math.random() - 0.5) * 100;
-
-    grassPositions.push(x, 0.015, z);
-}
-
-grassGeometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(
-        grassPositions,
-        3
-    )
-);
-
-const grass = new THREE.Points(
-    grassGeometry,
-    new THREE.PointsMaterial({
-        color: 0x9dbb60,
-        size: 0.08
+    new THREE.PlaneGeometry(250, 250),
+    new THREE.MeshStandardMaterial({
+        color: 0x668c4b,
+        roughness: 1
     })
 );
 
-scene.add(grass);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
 
-// -----------------------------
-// MODEL LOADER
-// -----------------------------
+// ROAD
+
+const road = new THREE.Mesh(
+    new THREE.PlaneGeometry(9, 100),
+    new THREE.MeshStandardMaterial({
+        color: 0x77746b,
+        roughness: 1
+    })
+);
+
+road.rotation.x = -Math.PI / 2;
+road.position.set(0, 0.025, 0);
+scene.add(road);
+
+// ROAD EDGES
+
+function makeRoadEdge(x) {
+    const edge = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.12, 100),
+        new THREE.MeshStandardMaterial({ color: 0xc4bba2 })
+    );
+
+    edge.position.set(x, 0.06, 0);
+    scene.add(edge);
+}
+
+makeRoadEdge(-4.5);
+makeRoadEdge(4.5);
+
+// HOUSES
+
+function makeHouse(x, z, color) {
+
+    const house = new THREE.Group();
+
+    const walls = new THREE.Mesh(
+        new THREE.BoxGeometry(6, 4, 5),
+        new THREE.MeshStandardMaterial({
+            color,
+            roughness: 0.9
+        })
+    );
+
+    walls.position.y = 2;
+    walls.castShadow = true;
+    walls.receiveShadow = true;
+    house.add(walls);
+
+    const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(4.5, 2.8, 4),
+        new THREE.MeshStandardMaterial({
+            color: 0x75452d,
+            roughness: 0.85
+        })
+    );
+
+    roof.position.y = 5.2;
+    roof.rotation.y = Math.PI / 4;
+    roof.castShadow = true;
+    house.add(roof);
+
+    const door = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 2.2, 0.15),
+        new THREE.MeshStandardMaterial({
+            color: 0x422b1c
+        })
+    );
+
+    door.position.set(0, 1.1, 2.56);
+    house.add(door);
+
+    house.position.set(x, 0, z);
+    scene.add(house);
+}
+
+makeHouse(-12, -5, 0xc8a47b);
+makeHouse(12, -5, 0xd4c19b);
+makeHouse(-12, 15, 0xb7a18a);
+makeHouse(12, 15, 0xc5aa83);
+
+// TREE MODEL
 
 const loader = new GLTFLoader();
 
-const status = document.getElementById("status");
+let treeModel = null;
+let treeCount = 0;
 
-let treeLoaded = false;
-let rockLoaded = false;
+const treePositions = [
+    [-12, -15],
+    [12, -15],
+    [-15, 5],
+    [15, 5],
+    [-12, 25],
+    [12, 25],
+    [-20, -25],
+    [20, -25]
+];
 
-function loadModel(
-    path,
-    name,
-    x,
-    z,
-    targetHeight
-) {
+function addTreeCopies(model) {
 
-    return new Promise((resolve) => {
+    treePositions.forEach(([x, z]) => {
 
-        status.innerHTML +=
-            "<br>Loading " + name + "...";
+        const tree = model.clone(true);
 
-        loader.load(
+        tree.position.set(x, 0, z);
 
-            path,
-
-            function (gltf) {
-
-                const model = gltf.scene;
-
-                // Calculate model dimensions
-                const box = new THREE.Box3()
-                    .setFromObject(model);
-
-                const size = box.getSize(
-                    new THREE.Vector3()
-                );
-
-                const center = box.getCenter(
-                    new THREE.Vector3()
-                );
-
-                // Scale model to desired height
-                const height = size.y || 1;
-
-                const scale =
-                    targetHeight / height;
-
-                model.scale.setScalar(scale);
-
-                // Center model horizontally
-                model.position.x =
-                    x - center.x * scale;
-
-                model.position.z =
-                    z - center.z * scale;
-
-                // Place bottom on ground
-                model.position.y =
-                    -box.min.y * scale;
-
-                // Enable shadows
-                model.traverse(function (part) {
-
-                    if (part.isMesh) {
-
-                        part.castShadow = true;
-                        part.receiveShadow = true;
-
-                        if (part.material) {
-                            part.material.needsUpdate = true;
-                        }
-                    }
-                });
-
-                scene.add(model);
-
-                console.log(name + " loaded!");
-
-                resolve(true);
-            },
-
-            function (progress) {
-
-                if (progress.total > 0) {
-
-                    console.log(
-                        name + ": " +
-                        Math.round(
-                            progress.loaded /
-                            progress.total * 100
-                        ) + "%"
-                    );
-                }
-            },
-
-            function (error) {
-
-                console.error(
-                    name + " failed:",
-                    error
-                );
-
-                status.innerHTML +=
-                    "<br>❌ " + name +
-                    " failed. Check files.";
-
-                resolve(false);
+        tree.traverse(object => {
+            if (object.isMesh) {
+                object.castShadow = true;
+                object.receiveShadow = true;
             }
-        );
+        });
+
+        scene.add(tree);
+        treeCount++;
     });
 }
 
-// -----------------------------
-// LOAD REALISTIC TREE
-// -----------------------------
+loader.load(
+    "./models/island_tree_02_4k.gltf",
 
-async function startWorld() {
+    function(gltf) {
 
-    const treeOK = await loadModel(
-        "./island_tree_02_4k.gltf",
-        "Realistic Tree",
-        -4,
-        0,
-        9
+        treeModel = gltf.scene;
+
+        // Find the original model dimensions
+        const bounds = new THREE.Box3()
+            .setFromObject(treeModel);
+
+        const size = bounds.getSize(new THREE.Vector3());
+
+        // Normalize model height
+        const scale = 9 / Math.max(size.y, 0.001);
+
+        treeModel.scale.setScalar(scale);
+
+        // Recalculate bounds after scaling
+        const scaledBounds = new THREE.Box3()
+            .setFromObject(treeModel);
+
+        treeModel.position.y = -scaledBounds.min.y;
+
+        treeModel.traverse(object => {
+            if (object.isMesh) {
+                object.castShadow = true;
+                object.receiveShadow = true;
+            }
+        });
+
+        addTreeCopies(treeModel);
+
+        document.getElementById("status").innerHTML =
+            "Village ready<br>Realistic trees: " + treeCount;
+    },
+
+    undefined,
+
+    function(error) {
+        console.error("Tree loading error:", error);
+
+        document.getElementById("status").innerHTML =
+            '<span id="error">Tree failed to load. Check model files and paths.</span>';
+    }
+);
+
+// PLAYER
+
+const player = new THREE.Group();
+
+const body = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.55, 1.1, 5, 10),
+    new THREE.MeshStandardMaterial({
+        color: 0x2856a0,
+        roughness: 0.7
+    })
+);
+
+body.position.y = 1.15;
+body.castShadow = true;
+player.add(body);
+
+const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.42, 24, 24),
+    new THREE.MeshStandardMaterial({
+        color: 0xd9a77c
+    })
+);
+
+head.position.y = 2.15;
+head.castShadow = true;
+player.add(head);
+
+scene.add(player);
+
+// MOVEMENT
+
+const keys = {};
+
+window.addEventListener("keydown", e => {
+    keys[e.key.toLowerCase()] = true;
+});
+
+window.addEventListener("keyup", e => {
+    keys[e.key.toLowerCase()] = false;
+});
+
+// CAMERA FOLLOW
+
+const cameraOffset = new THREE.Vector3(0, 7, 12);
+
+function updatePlayer() {
+
+    const speed = 0.13;
+
+    let moveX = 0;
+    let moveZ = 0;
+
+    if (keys["w"]) moveZ -= speed;
+    if (keys["s"]) moveZ += speed;
+    if (keys["a"]) moveX -= speed;
+    if (keys["d"]) moveX += speed;
+
+    player.position.x += moveX;
+    player.position.z += moveZ;
+
+    player.position.x = THREE.MathUtils.clamp(
+        player.position.x, -35, 35
     );
 
-    treeLoaded = treeOK;
-
-    // -----------------------------
-    // LOAD REALISTIC BOULDER
-    // -----------------------------
-
-    const rockOK = await loadModel(
-        "./models/namaqualand_boulder_02_4k.glb",
-        "Realistic Boulder",
-        4,
-        0,
-        2.5
+    player.position.z = THREE.MathUtils.clamp(
+        player.position.z, -35, 35
     );
 
-    rockLoaded = rockOK;
+    if (moveX !== 0 || moveZ !== 0) {
+        player.rotation.y = Math.atan2(moveX, moveZ);
+    }
 
-    status.innerHTML =
-        "🌳 Tree: " +
-        (treeLoaded ? "Loaded" : "Failed") +
-        "<br>🪨 Boulder: " +
-        (rockLoaded ? "Loaded" : "Failed");
+    camera.position.lerp(
+        player.position.clone().add(cameraOffset),
+        0.08
+    );
+
+    camera.lookAt(
+        player.position.x,
+        player.position.y + 1.5,
+        player.position.z
+    );
 }
 
-startWorld();
-
-// -----------------------------
 // ANIMATION
-// -----------------------------
 
 function animate() {
 
     requestAnimationFrame(animate);
 
-    controls.update();
+    updatePlayer();
 
-    renderer.render(
-        scene,
-        camera
-    );
+    renderer.render(scene, camera);
 }
 
 animate();
 
-// -----------------------------
-// WINDOW RESIZE
-// -----------------------------
+// RESIZE
 
-window.addEventListener(
-    "resize",
-    function () {
+window.addEventListener("resize", () => {
 
-        camera.aspect =
-            window.innerWidth /
-            window.innerHeight;
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
 
-        camera.updateProjectionMatrix();
-
-        renderer.setSize(
-            window.innerWidth,
-            window.innerHeight
-        );
-    }
-);
+    renderer.setSize(innerWidth, innerHeight);
+});
 
 </script>
-
 </body>
 </html>
