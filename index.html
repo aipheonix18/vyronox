@@ -1,338 +1,151 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VYRONX - 3D World</title>
+<title>VYRONX - Realistic Tree Viewer</title>
 <style>
-* { box-sizing:border-box; }
-body { margin:0; overflow:hidden; background:#87bce0; }
-canvas { display:block; }
-#ui {
- position:fixed; top:15px; left:15px;
- color:white; background:#182638dd;
- padding:14px 20px; border-radius:12px;
- font:14px Arial; line-height:1.7;
- pointer-events:none;
+body { margin:0; overflow:hidden; background:#a9c9df; }
+#title {
+ position:absolute; top:15px; left:20px;
+ color:white; font:bold 26px Arial;
+ text-shadow:0 2px 5px #333;
 }
-#ui strong { font-size:25px; letter-spacing:5px; }
-#help {
- position:fixed; bottom:15px; left:15px;
- color:white; background:#182638bb;
- padding:10px 14px; border-radius:9px;
- font:13px Arial;
+#message {
+ position:absolute; bottom:20px; left:20px;
+ color:white; background:#172b36dd;
+ padding:12px; border-radius:8px;
+ font:14px Arial;
 }
 </style>
 </head>
 <body>
-<div id="ui">
- <strong>VYRONX</strong><br>
- OPEN WORLD · VERDANT VILLAGE
-</div>
-<div id="help">WASD: Move · SHIFT: Run · Drag mouse: Look</div>
+<div id="title">VYRONX | TREE VIEWER</div>
+<div id="message">Loading realistic tree...</div>
 
 <script type="module">
 import * as THREE from
 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-// SCENE
+import { GLTFLoader } from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9cc9e8);
-scene.fog = new THREE.Fog(0x9cc9e8, 130, 500);
+scene.fog = new THREE.Fog(0x9cc9e8, 40, 150);
 
-// CAMERA
 const camera = new THREE.PerspectiveCamera(
- 65, innerWidth/innerHeight, 0.1, 1000
+ 45, innerWidth/innerHeight, 0.1, 500
 );
-camera.position.set(0, 7, 15);
+camera.position.set(12,10,18);
 
-// RENDERER
-const renderer = new THREE.WebGLRenderer({antialias:true});
+const renderer = new THREE.WebGLRenderer({
+ antialias:true
+});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
+renderer.toneMappingExposure = 1;
 document.body.appendChild(renderer.domElement);
 
-// LIGHTS
-scene.add(new THREE.HemisphereLight(0xc9e7ff,0x536044,2));
+// Natural lighting
+scene.add(new THREE.HemisphereLight(
+ 0xd9ecff,0x526044,2
+));
 
-const sun = new THREE.DirectionalLight(0xffe7c5,3.2);
-sun.position.set(-100,150,90);
+const sun = new THREE.DirectionalLight(0xffe5c1,3);
+sun.position.set(-15,30,15);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048,2048);
-sun.shadow.camera.left = -160;
-sun.shadow.camera.right = 160;
-sun.shadow.camera.top = 160;
-sun.shadow.camera.bottom = -160;
-sun.shadow.normalBias = 0.03;
 scene.add(sun);
 
-// MATERIALS
-function material(color,roughness=0.9) {
- return new THREE.MeshStandardMaterial({
-  color:color,
-  roughness:roughness
- });
-}
-
-const grassMat = material(0x628d4d);
-const roadMat = material(0xaaa08d);
-const wallMat = material(0xd9c4a2);
-const roofMat = material(0x74483a);
-const woodMat = material(0x65432f);
-const glassMat = new THREE.MeshPhysicalMaterial({
- color:0x6ba9c4,
- roughness:0.18,
- metalness:0.05
-});
-const leafMat = material(0x39784a);
-const stoneMat = material(0x777b7b);
-
-// OBJECT HELPER
-function addMesh(geometry,mat,x,y,z,shadow=true) {
- const mesh = new THREE.Mesh(geometry,mat);
- mesh.position.set(x,y,z);
- mesh.castShadow = shadow;
- mesh.receiveShadow = true;
- scene.add(mesh);
- return mesh;
-}
-
-// GROUND
-addMesh(
- new THREE.PlaneGeometry(700,700),
- grassMat,0,-0.2,0
-).rotation.x = -Math.PI/2;
-
-// ROADS
-function makeRoad(x,z,width,length) {
- const r=addMesh(
-  new THREE.PlaneGeometry(width,length),
-  roadMat,x,0.01,z,false
- );
- r.rotation.x=-Math.PI/2;
-}
-makeRoad(0,0,15,300);
-makeRoad(0,-40,180,13);
-makeRoad(0,40,180,13);
-makeRoad(-65,0,12,100);
-makeRoad(65,0,12,100);
-
-// PLAZA
-const plaza=addMesh(
- new THREE.CircleGeometry(24,64),
- material(0xc0b49d),0,0.025,0,false
+// Ground
+const ground = new THREE.Mesh(
+ new THREE.PlaneGeometry(200,200),
+ new THREE.MeshStandardMaterial({
+  color:0x66894f,
+  roughness:1
+ })
 );
-plaza.rotation.x=-Math.PI/2;
+ground.rotation.x=-Math.PI/2;
+ground.position.y=-0.05;
+ground.receiveShadow=true;
+scene.add(ground);
 
-// HOUSES
-function house(x,z,wallColor,roofColor) {
- const g=new THREE.Group();
+// Tree loader
+const loader = new GLTFLoader();
+const message = document.getElementById('message');
 
- function part(geo,mat,x,y,z,rz=0) {
-  const m=new THREE.Mesh(geo,mat);
-  m.position.set(x,y,z);
-  m.rotation.z=rz;
-  m.castShadow=true;
-  m.receiveShadow=true;
-  g.add(m);
-  return m;
+let tree;
+
+loader.load(
+ 'models/island_tree.glb',
+ (gltf)=>{
+   tree = gltf.scene;
+
+   tree.traverse((obj)=>{
+     if(obj.isMesh){
+       obj.castShadow=true;
+       obj.receiveShadow=true;
+     }
+   });
+
+   // Automatically center the model
+   const box = new THREE.Box3().setFromObject(tree);
+   const center = box.getCenter(new THREE.Vector3());
+   tree.position.sub(center);
+
+   scene.add(tree);
+
+   // Fit camera to model
+   const size = box.getSize(new THREE.Vector3());
+   const maxDim = Math.max(size.x,size.y,size.z);
+   camera.position.set(
+     maxDim*1.5,
+     maxDim*0.8,
+     maxDim*1.8
+   );
+   camera.lookAt(0,0,0);
+
+   message.textContent='Tree loaded successfully!';
+ },
+ undefined,
+ (error)=>{
+   console.error(error);
+   message.textContent=
+   'Could not load tree. Check models/island_tree.glb';
  }
-
- // Main building
- part(new THREE.BoxGeometry(12,7,10),
- material(wallColor),0,3.5,0);
-
- // Roof: two sloping sections
- part(new THREE.BoxGeometry(7.2,0.55,11.5),
- material(roofColor),-3.15,7.2,0,-0.52);
- part(new THREE.BoxGeometry(7.2,0.55,11.5),
- material(roofColor),3.15,7.2,0,0.52);
-
- // Front door
- part(new THREE.BoxGeometry(2.2,4,0.22),
- woodMat,0,2,5.1);
-
- // Windows
- for(const xw of [-3.8,3.8]) {
-  part(new THREE.BoxGeometry(2.2,2.3,0.2),
-   glassMat,xw,4.1,5.12);
-  part(new THREE.BoxGeometry(2.5,0.18,0.3),
-   woodMat,xw,4.1,5.27);
-  part(new THREE.BoxGeometry(0.18,2.5,0.3),
-   woodMat,xw,4.1,5.27);
- }
-
- // Chimney
- part(new THREE.BoxGeometry(1.5,3,1.5),
-  material(0x805c4b),3,8.5,-2);
-
- g.position.set(x,0,z);
- scene.add(g);
-}
-
-house(-34,-30,0xe2c8a2,0x78443a);
-house(34,-30,0xd8c5a7,0x596c7b);
-house(-45,34,0xd5b99a,0x8b5140);
-house(45,34,0xe4d4b5,0x635347);
-house(-85,-70,0xc9b99b,0x805040);
-house(85,-70,0xe1c8a4,0x596779);
-house(-85,75,0xdac5a2,0x725043);
-house(85,75,0xd8c8ad,0x536b7a);
-
-// TREES
-function tree(x,z,s=1) {
- const trunk=addMesh(
-  new THREE.CylinderGeometry(.45*s,.7*s,5*s,10),
-  woodMat,x,2.5*s,z
- );
-
- const crown1=addMesh(
-  new THREE.SphereGeometry(2.6*s,16,12),
-  leafMat,x,5.4*s,z
- );
- const crown2=addMesh(
-  new THREE.SphereGeometry(2.1*s,16,12),
-  material(0x478d4c),x+1*s,6.6*s,z
- );
- const crown3=addMesh(
-  new THREE.SphereGeometry(1.9*s,16,12),
-  material(0x347344),x-1*s,6.3*s,z
- );
-}
-
-for(let i=0;i<85;i++) {
- const x=(Math.random()-.5)*300;
- const z=(Math.random()-.5)*300;
- if(Math.abs(x)<58 && Math.abs(z)<85) continue;
- tree(x,z,0.8+Math.random()*0.8);
-}
-
-// MOUNTAINS
-for(let i=0;i<18;i++) {
- const m=addMesh(
-  new THREE.ConeGeometry(25+Math.random()*22,
-   60+Math.random()*55,7),
-  material(0x667d83),
-  (i-9)*42,25,-210-Math.random()*70
- );
-}
-
-// RIVER
-const waterMat=new THREE.MeshPhysicalMaterial({
- color:0x328fb4,
- roughness:0.16,
- metalness:0.05,
- transparent:true,
- opacity:0.88
-});
-const river=addMesh(
- new THREE.PlaneGeometry(15,260),
- waterMat,-120,0.03,0,false
-);
-river.rotation.x=-Math.PI/2;
-
-// FOUNTAIN
-addMesh(
- new THREE.CylinderGeometry(7,7,0.7,48),
- stoneMat,0,0.35,0
-);
-addMesh(
- new THREE.CylinderGeometry(5.8,5.8,0.25,48),
- material(0x3699b9),0,0.8,0
-);
-addMesh(
- new THREE.CylinderGeometry(0.7,1.1,3,16),
- stoneMat,0,1.7,0
 );
 
-// PLAYER
-const player=new THREE.Group();
-const body=addMesh(
- new THREE.CapsuleGeometry(0.65,1.2,5,12),
- material(0x315f9c),0,1.5,0
-);
-body.position.set(0,1.5,0);
-player.add(body);
-const head=addMesh(
- new THREE.SphereGeometry(0.55,24,20),
- material(0xd5a47c),0,2.8,0
-);
-head.position.set(0,2.8,0);
-player.add(head);
-player.position.set(0,0,14);
-scene.add(player);
-
-// CONTROLS
-const keys={};
-addEventListener('keydown',e=>keys[e.code]=true);
-addEventListener('keyup',e=>keys[e.code]=false);
-
-let yaw=0;
-let dragging=false;
-let lastX=0;
-
+// Mouse drag to rotate the tree
+let dragging=false,lastX=0;
 renderer.domElement.addEventListener('pointerdown',e=>{
  dragging=true;
  lastX=e.clientX;
 });
-addEventListener('pointerup',()=>dragging=false);
-addEventListener('pointermove',e=>{
- if(!dragging)return;
- yaw-=(e.clientX-lastX)*0.005;
- lastX=e.clientX;
+window.addEventListener('pointerup',()=>dragging=false);
+window.addEventListener('pointermove',e=>{
+ if(dragging && tree){
+   tree.rotation.y += (e.clientX-lastX)*0.008;
+   lastX=e.clientX;
+ }
 });
 
-const clock=new THREE.Clock();
+// Zoom
+window.addEventListener('wheel',e=>{
+ camera.position.multiplyScalar(e.deltaY>0?1.08:0.92);
+});
 
-function animate() {
+function animate(){
  requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),0.05);
-
- const forward=new THREE.Vector3(
-  -Math.sin(yaw),0,-Math.cos(yaw)
- );
- const right=new THREE.Vector3(
-  Math.cos(yaw),0,-Math.sin(yaw)
- );
- const direction=new THREE.Vector3();
-
- if(keys.KeyW)direction.add(forward);
- if(keys.KeyS)direction.sub(forward);
- if(keys.KeyD)direction.add(right);
- if(keys.KeyA)direction.sub(right);
-
- if(direction.lengthSq()>0) {
-  direction.normalize();
-  const speed=keys.ShiftLeft?12:6;
-  player.position.addScaledVector(direction,speed*dt);
-  player.rotation.y=Math.atan2(direction.x,direction.z);
- }
-
- // Third-person camera
- const target=new THREE.Vector3(
-  player.position.x+Math.sin(yaw)*12,
-  player.position.y+7,
-  player.position.z+Math.cos(yaw)*12
- );
- camera.position.lerp(target,0.08);
- camera.lookAt(
-  player.position.x,
-  player.position.y+2,
-  player.position.z
- );
-
  renderer.render(scene,camera);
 }
-
 animate();
 
-addEventListener('resize',()=>{
+window.addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
